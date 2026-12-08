@@ -67,17 +67,33 @@ jobs:
       - name: Check the test database can start
         working-directory: server
         run: |
-          node -e "
-          const { MongoMemoryServer } = require('mongodb-memory-server')
-          const server = await MongoMemoryServer.create()
-          console.log('mongod version:', server.instanceInfo.version)
-          console.log('temporary database reachable:', server.getUri())
-          await server.stop()
-          " --input-type=commonjs || echo '::warning::Could not start the in-memory database; the test step below will show why.'
+          cat > /tmp/db-probe.mjs <<'EOF'
+          import { MongoMemoryServer } from 'mongodb-memory-server'
+          try {
+            const server = await MongoMemoryServer.create()
+            console.log('in-memory database started:', server.getUri())
+            await server.stop()
+          } catch (error) {
+            console.log(`::error::In-memory database could not start: ${String(error.message).split('\n')[0]}`)
+            process.exit(1)
+          }
+          EOF
+          node /tmp/db-probe.mjs
 
       - name: Test
-        run: npm test
         working-directory: server
+        run: |
+          set +e
+          npm test > /tmp/test-output.txt 2>&1
+          STATUS=$?
+          tail -40 /tmp/test-output.txt
+          if [ $STATUS -ne 0 ]; then
+            # Collapse to one annotation so the failing assertion is visible on the
+            # Checks summary page without opening the job log.
+            MESSAGE=$(grep -E '^# (tests|pass|fail)|not ok|error:|AssertionError|MongoServer|ECONNREFUSED' /tmp/test-output.txt | head -12 | tr '\n' ' ')
+            echo "::error::API tests failed: ${MESSAGE:-see the log for details}"
+          fi
+          exit $STATUS
 
       # The API tests already cover the documents through their routes. This adds
       # the one thing they do not: that every template renders a real, non-trivial
