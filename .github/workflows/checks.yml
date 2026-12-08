@@ -74,6 +74,16 @@ jobs:
       # was the actual failure on this runner, and a bare "exit code 1" said
       # nothing about it — so the probe captures every output stream into one file
       # and raises an annotation with the reason.
+      - name: Show what was installed
+        working-directory: server
+        env:
+          NODE_ENV: development
+        run: |
+          echo "NODE_ENV=$NODE_ENV"
+          echo "package.json devDependencies:"; node -p "JSON.stringify(require('./package.json').devDependencies)"
+          echo "installed dev packages:"; ls node_modules 2>/dev/null | grep -iE '^(mongodb-memory-server|supertest|mongodb-memory-server-core)$' || echo 'none found'
+          echo "resolving mongodb-memory-server:"; node -e "console.log(require.resolve('mongodb-memory-server'))" 2>&1 | tail -2
+
       - name: Check the test database can start
         working-directory: server
         env:
