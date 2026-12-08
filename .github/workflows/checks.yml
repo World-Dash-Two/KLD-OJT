@@ -56,9 +56,15 @@ jobs:
           cache: 'npm'
           cache-dependency-path: server/package-lock.json
 
+      # GitHub Actions sets NODE_ENV=production, which makes `npm install` skip
+      # devDependencies — and that is where the test runner's in-memory MongoDB
+      # lives. `npm ci` is used deliberately: it fails when the lockfile disagrees
+      # with package.json instead of quietly resolving something else.
       - name: Install
-        run: npm install
+        run: npm ci
         working-directory: server
+        env:
+          NODE_ENV: development
 
       # The suite starts its own throwaway MongoDB, so no database secret is
       # needed here and none should be added to this repository.
@@ -70,6 +76,8 @@ jobs:
       # and raises an annotation with the reason.
       - name: Check the test database can start
         working-directory: server
+        env:
+          NODE_ENV: development
         run: |
           cat > /tmp/db-probe.mjs <<'EOF'
           import { MongoMemoryServer } from 'mongodb-memory-server'
@@ -99,6 +107,8 @@ jobs:
 
       - name: Test
         working-directory: server
+        env:
+          NODE_ENV: development
         run: |
           set +e
           npm test > /tmp/test-output.txt 2>&1
@@ -118,6 +128,8 @@ jobs:
       # have filled in yet.
       - name: Render all four documents
         working-directory: server
+        env:
+          NODE_ENV: development
         run: |
           cat > /tmp/render-check.mjs <<'EOF'
           const { renderTemplate } = await import('./src/documents/render.js')
