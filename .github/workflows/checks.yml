@@ -42,7 +42,11 @@ jobs:
 
   api:
     name: API tests
-    runs-on: ubuntu-latest
+    # Pinned rather than ubuntu-latest: the test suite starts a real mongod via
+    # mongodb-memory-server, and the mongod binaries it fetches need libssl1.1,
+    # which Ubuntu 24.04 (ubuntu-latest) no longer ships. Pinning is what keeps
+    # this job reproducible.
+    runs-on: ubuntu-22.04
     steps:
       - uses: actions/checkout@v4
 
@@ -58,6 +62,19 @@ jobs:
 
       # The suite starts its own throwaway MongoDB, so no database secret is
       # needed here and none should be added to this repository.
+      # Printed before the suite so a failure can be told apart: a broken mongod
+      # download reads very differently from a broken assertion.
+      - name: Check the test database can start
+        working-directory: server
+        run: |
+          node -e "
+          const { MongoMemoryServer } = require('mongodb-memory-server')
+          const server = await MongoMemoryServer.create()
+          console.log('mongod version:', server.instanceInfo.version)
+          console.log('temporary database reachable:', server.getUri())
+          await server.stop()
+          " --input-type=commonjs || echo '::warning::Could not start the in-memory database; the test step below will show why.'
+
       - name: Test
         run: npm test
         working-directory: server
