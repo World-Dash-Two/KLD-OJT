@@ -141,12 +141,15 @@ jobs:
       # the one thing they do not: that every template renders a real, non-trivial
       # PDF from minimal data, including the ones with fields a student may not
       # have filled in yet.
+      #
+      # Written into server/ rather than /tmp: a file in /tmp has no package.json
+      # above it, so its relative imports resolve against the wrong root.
       - name: Render all four documents
         working-directory: server
         env:
           NODE_ENV: development
         run: |
-          cat > /tmp/render-check.mjs <<'EOF'
+          cat > render-check.mjs <<'EOF'
           const { renderTemplate } = await import('./src/documents/render.js')
           const { renderPdf } = await import('./src/documents/pdf.js')
 
@@ -177,4 +180,11 @@ jobs:
           }
           process.exit(failures ? 1 : 0)
           EOF
-          node /tmp/render-check.mjs
+          set +e
+          node render-check.mjs
+          STATUS=$?
+          rm -f render-check.mjs
+          if [ $STATUS -ne 0 ]; then
+            echo "::error::At least one institutional document failed to render as a usable PDF."
+          fi
+          exit $STATUS
