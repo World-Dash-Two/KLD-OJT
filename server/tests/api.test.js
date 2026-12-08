@@ -458,3 +458,117 @@ describe('document files', () => {
     assert.equal(afterSecond, afterFirst)
   })
 })
+
+describe('generated documents', () => {
+  /** A student with a placement, so letters render with real values. */
+  async function placedStudent(email) {
+    const { agent, user } = await signedInStudent(email)
+    const company = await makeCompany({ name: 'Metro Dasmariñas Medical Center', quota: 5, occupied: 1 })
+    await User.findByIdAndUpdate(user.id, {
+      company: company._id,
+      field: 'Clinical Support',
+      program: 'Bachelor of Science in Psychology',
+      yearLevel: '4th',
+      section: '4A',
+      studentId: `2024-${String(Math.floor(Math.random() * 90000) + 10000)}`,
+      contactNumber: '0917 000 0000',
+      homeAddress: 'Antipolo, Rizal',
+    })
+    return { agent, user, company }
+  }
+
+  it('lists only the templates a student may generate', async () => {
+    const { agent } = await placedStudent('docs-list@kld.edu.ph')
+    const res = await agent.get('/api/documents/templates')
+    assert.equal(res.status, 200)
+    assert.deepEqual(res.body.templates.map(t => t.id), ['letter-of-intent'])
+  })
+
+  it('lists all four templates for a coordinator', async () => {
+    const coordinator = await signedInCoordinator('docs-coord@kld.edu.ph')
+    const res = await coordinator.get('/api/documents/templates')
+    assert.equal(res.status, 200)
+    assert.equal(res.body.templates.length, 4)
+  })
+
+  it('fills the Letter of Intent from the database', async () => {
+    const { agent } = await placedStudent('docs-loi@kld.edu.ph')
+    const res = await agent.get('/api/documents/letter-of-intent/preview')
+    assert.equal(res.status, 200)
+    const text = res.body.blocks.map(b => b.text ?? (b.lines ?? []).join(' ')).join(' ')
+    assert.match(text, /Letter of Intent/i)
+    // The student's own particulars must appear, not a placeholder.
+    assert.match(text, /Bachelor of Science in Psychology/)
+    assert.match(text, /Antipolo, Rizal/)
+    // No unresolved placeholder may survive into the output.
+    assert.ok(!/\{[a-zA-Z]/.test(text), 'unresolved placeholder left in the preview')
+  })
+
+  it('refuses to let a student generate an endorsement letter', async () => {
+    const { agent } = await placedStudent('docs-forbid@kld.edu.ph')
+    const res = await agent.get('/api/documents/endorsement/preview')
+    assert.equal(res.status, 403)
+  })
+
+  it('renders the Memorandum of Agreement with every article', async () => {
+    const coordinator = await signedInCoordinator('docs-moa@kld.edu.ph')
+    const { user, company } = await placedStudent('docs-moa-student@kld.edu.ph')
+    const res = await coordinator.get(
+      `/api/documents/moa/pdf?studentId=${user.id}&companyId=${company._id}`,
+    )
+    assert.equal(res.status, 200)
+    assert.equal(res.headers['content-type'], 'application/pdf')
+    const bytes = Buffer.from(res.body)
+    assert.equal(bytes.subarray(0, 5).toString(), '%PDF-')
+    // The full instrument is long; a one-page stub would be far smaller.
+    assert.ok(bytes.length > 6000, `MoA PDF looks truncated: ${bytes.length} bytes`)
+  })
+
+  it('issues a document, freezes it, and serves it back', async () => {
+    const coordinator = await signedInCoordinator('docs-issue@kld.edu.ph')
+    const { user, company } = await placedStudent('docs-issue-student@kld.edu.ph')
+
+    const issued = await coordinator
+      .post('/api/documents/endorsement/issue')
+      .send({ studentId: user.id, companyId: company._id })
+    assert.equal(issued.status, 201)
+    assert.equal(issued.body.document.kind, 'endorsement')
+    assert.match(issued.body.document.filename, /\.pdf$/)
+
+    const download = await coordinator.get(`/api/documents/${issued.body.document.id}/file`)
+    assert.equal(download.status, 200)
+    assert.equal(Buffer.from(download.body).subarray(0, 5).toString(), '%PDF-')
+
+    const list = await coordinator.get('/api/documents')
+    assert.ok(list.body.documents.some(d => d.id === issued.body.document.id))
+
+    const log = await coordinator.get('/api/activity')
+    assert.ok(log.body.activity.some(a => a.action === 'Issued a document'))
+  })
+
+  it('will not let another student read an issued document', async () => {
+    const coordinator = await signedInCoordinator('docs-priv@kld.edu.ph')
+    const { user, company } = await placedStudent('docs-priv-student@kld.edu.ph')
+    const issued = await coordinator
+      .post('/api/documents/letter-of-intent/issue')
+      .send({ studentId: user.id, companyId: company._id })
+
+    const strangerSession = await signedInStudent('docs-priv-stranger@kld.edu.ph')
+    const res = await strangerSession.agent.get(`/api/documents/${issued.body.document.id}/file`)
+    assert.equal(res.status, 403)
+  })
+
+  it('lets a student fill in the profile fields the letters print', async () => {
+    const { agent } = await placedStudent('docs-profile@kld.edu.ph')
+    const res = await agent.patch('/api/students/me/profile').send({
+      contactNumber: '0999 111 2222',
+      homeAddress: 'Brgy. San Isidro, Antipolo',
+      startDate: '2026-01-15',
+    })
+    assert.equal(res.status, 200)
+    assert.equal(res.body.student.contactNumber, '0999 111 2222')
+
+    const bad = await agent.patch('/api/students/me/profile').send({ startDate: 'not-a-date' })
+    assert.equal(bad.status, 400)
+  })
+})

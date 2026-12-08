@@ -18,11 +18,11 @@ if (process.env.NODE_ENV === 'production' && process.env.ALLOW_PROD_SEED !== 'tr
 }
 
 const COMPANIES = [
-  { name: 'Metro Dasmariñas Medical Center', address: 'Salitran II, Dasmariñas', contactPerson: 'Dr. E. Villanueva', field: 'Clinical Support', quota: 10, occupied: 6 },
-  { name: 'De La Salle University – Dasmariñas', address: 'Bagong Bayan, Dasmariñas', contactPerson: 'Ms. Ana P. Lopez', field: 'Guidance & Counseling', quota: 6, occupied: 3 },
-  { name: 'Cavite Provincial HR Office', address: 'Trece Martires City', contactPerson: 'Mr. Ramon S. Diaz', field: 'Human Resources', quota: 12, occupied: 5 },
-  { name: 'Unilever Philippines, Inc.', address: 'General Trias, Cavite', contactPerson: 'Ms. Karen Lim', field: 'Industrial Psychology', quota: 8, occupied: 8 },
-  { name: 'Wellness First Psychological Services', address: 'Imus City, Cavite', contactPerson: 'Dr. M. Garcia', field: 'Clinical Support', quota: 5, occupied: 3 },
+  { name: 'Metro Dasmariñas Medical Center', address: 'Salitran II, Dasmariñas, Cavite', contactPerson: 'Dr. Elena R. Villanueva', officerName: 'Dr. Elena R. Villanueva', officerPosition: 'Chief Human Resources Officer', field: 'Clinical Support', quota: 10, occupied: 6 },
+  { name: 'De La Salle University – Dasmariñas', address: 'Bagong Bayan, Dasmariñas, Cavite', contactPerson: 'Ms. Ana P. Lopez', officerName: 'Ms. Ana P. Lopez', officerPosition: 'Director, Human Resources', field: 'Guidance & Counseling', quota: 6, occupied: 3 },
+  { name: 'Cavite Provincial HR Office', address: 'Trece Martires City, Cavite', contactPerson: 'Mr. Ramon S. Diaz', officerName: 'Mr. Ramon S. Diaz', officerPosition: 'Provincial Human Resources Officer', field: 'Human Resources', quota: 12, occupied: 5 },
+  { name: 'Unilever Philippines, Inc.', address: 'General Trias, Cavite', contactPerson: 'Ms. Karen Lim', officerName: 'Ms. Karen Lim', officerPosition: 'People Experience Lead', field: 'Industrial Psychology', quota: 8, occupied: 8 },
+  { name: 'Wellness First Psychological Services', address: 'Imus City, Cavite', contactPerson: 'Dr. Miguel A. Garcia', officerName: 'Dr. Miguel A. Garcia', officerPosition: 'Clinical Director', field: 'Clinical Support', quota: 5, occupied: 3 },
 ]
 
 export async function seedDatabase({ quiet = false } = {}) {
@@ -61,6 +61,14 @@ export async function seedDatabase({ quiet = false } = {}) {
     completedHours: 320,
     requiredHours: 400,
     completedOn: 'May 20, 2025',
+    // The generated letters print these verbatim, so the seed has to carry them.
+    program: 'Bachelor of Science in Psychology',
+    yearLevel: '4th Year',
+    section: 'PSY 4-A',
+    contactNumber: '0917 482 5531',
+    homeAddress: 'Brgy. San Roque, City of Dasmariñas, Cavite',
+    startDate: new Date('2026-01-12'),
+    endDate: new Date('2026-04-24'),
   })
 
   const coordinator = await User.create({
@@ -76,10 +84,10 @@ export async function seedDatabase({ quiet = false } = {}) {
   // A few extra students so the deployment tracker and stats are not empty.
   const extras = []
   const roster = [
-    { name: 'Juan Miguel Reyes', email: 'juan.reyes@kld.edu.ph', studentId: '2024-00143', hours: 400 },
-    { name: 'Andrea Lyn Cruz', email: 'andrea.cruz@kld.edu.ph', studentId: '2024-00144', hours: 400 },
-    { name: 'Kyle Adrian Mercado', email: 'kyle.mercado@kld.edu.ph', studentId: '2024-00145', hours: 210 },
-    { name: 'Bea Camille Dizon', email: 'bea.dizon@kld.edu.ph', studentId: '2024-00146', hours: 388 },
+    { name: 'Juan Miguel Reyes', email: 'juan.reyes@kld.edu.ph', studentId: '2024-00143', hours: 400, section: 'PSY 4-A' },
+    { name: 'Andrea Lyn Cruz', email: 'andrea.cruz@kld.edu.ph', studentId: '2024-00144', hours: 400, section: 'PSY 4-B' },
+    { name: 'Kyle Adrian Mercado', email: 'kyle.mercado@kld.edu.ph', studentId: '2024-00145', hours: 210, section: 'PSY 4-A' },
+    { name: 'Bea Camille Dizon', email: 'bea.dizon@kld.edu.ph', studentId: '2024-00146', hours: 388, section: 'PSY 4-B' },
   ]
   for (const [index, person] of roster.entries()) {
     const company = companies[(index + 1) % companies.length]
@@ -94,6 +102,13 @@ export async function seedDatabase({ quiet = false } = {}) {
       completedHours: person.hours,
       requiredHours: 400,
       completedOn: person.hours >= 400 ? 'May 24, 2025' : null,
+      program: 'Bachelor of Science in Psychology',
+      yearLevel: '4th Year',
+      section: person.section,
+      contactNumber: '0917 000 0000',
+      homeAddress: 'City of Dasmariñas, Cavite',
+      startDate: new Date('2026-01-12'),
+      endDate: new Date('2026-04-24'),
     }))
   }
 

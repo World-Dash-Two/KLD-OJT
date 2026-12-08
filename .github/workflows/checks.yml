@@ -1,0 +1,103 @@
+name: Checks
+
+# Runs on every push and every pull request, so "does it still work?" is answered
+# on GitHub instead of on someone's machine. Without this, a push to `main` only
+# proves the pages compiled — the API, the database rules and the four generated
+# documents could all be broken and nothing would say so until a person opened
+# the site and clicked around.
+
+on:
+  push:
+    branches: ['main', 'chua']
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  client:
+    name: Client builds
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10.34.3
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: 'pnpm'
+
+      - name: Install
+        run: pnpm install --frozen-lockfile
+
+      - name: Type check
+        run: npx tsc --noEmit
+
+      - name: Build
+        run: npm run build
+
+  api:
+    name: API tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: 'npm'
+          cache-dependency-path: server/package-lock.json
+
+      - name: Install
+        run: npm install
+        working-directory: server
+
+      # The suite starts its own throwaway MongoDB, so no database secret is
+      # needed here and none should be added to this repository.
+      - name: Test
+        run: npm test
+        working-directory: server
+
+      # The API tests already cover the documents through their routes. This adds
+      # the one thing they do not: that every template renders a real, non-trivial
+      # PDF from minimal data, including the ones with fields a student may not
+      # have filled in yet.
+      - name: Render all four documents
+        working-directory: server
+        run: |
+          cat > /tmp/render-check.mjs <<'EOF'
+          const { renderTemplate } = await import('./src/documents/render.js')
+          const { renderPdf } = await import('./src/documents/pdf.js')
+
+          const student = {
+            name: 'Check Student', studentId: '2024-00000', program: 'BS Psychology',
+            yearLevel: '4th Year', section: 'A', requiredHours: 400,
+            startDate: new Date(), endDate: new Date(),
+          }
+          const company = {
+            name: 'Check Company', address: 'Cavite',
+            officerName: 'Officer', officerPosition: 'HR Head',
+          }
+          const coordinator = { name: 'Check Coordinator', email: 'c@kld.edu.ph' }
+
+          let failures = 0
+          for (const kind of ['letter-of-intent', 'endorsement', 'introduction', 'moa']) {
+            const pdf = renderPdf(renderTemplate(kind, { student, company, coordinator }))
+            // renderPdf returns a Uint8Array; its toString() would produce byte
+            // numbers, so the header is read through Buffer.
+            const header = Buffer.from(pdf.subarray(0, 5)).toString()
+            const usable = header === '%PDF-' && pdf.length > 3000
+            if (usable) {
+              console.log(`ok       ${kind}  ${pdf.length} bytes`)
+            } else {
+              failures += 1
+              console.error(`FAILED   ${kind}  ${pdf.length} bytes, header "${header}"`)
+            }
+          }
+          process.exit(failures ? 1 : 0)
+          EOF
+          node /tmp/render-check.mjs

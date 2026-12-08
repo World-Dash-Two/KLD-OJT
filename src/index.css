@@ -38,6 +38,45 @@ button{cursor:pointer}
 .document-viewer{border:1px solid var(--border);border-radius:7px;overflow:hidden;margin:14px 0;background:#f8fafc;height:420px}
 .document-viewer iframe{width:100%;height:100%;border:0;display:block;background:white}
 .document-note{font-size:12px;color:#64748b;background:#f8fafc;border:1px dashed var(--border);border-radius:7px;padding:22px;text-align:center;margin:14px 0;line-height:1.55}
+/* Institutional document viewer. The forms are long — the MoA runs to eight
+   pages — so the preview scrolls inside its own panel and the action column
+   stays put. */
+.doc-generator{display:grid;grid-template-columns:1fr 320px;gap:16px;align-items:start;margin-top:16px}
+.doc-preview-panel{background:#f1f5f9;padding-bottom:20px}
+.doc-preview-panel .paper.official{max-width:560px;margin:20px auto;padding:44px 52px;font-family:Georgia,'Times New Roman',serif;font-size:13px;line-height:1.75;max-height:640px;overflow-y:auto}
+.official-title{text-align:center;font-size:15px;letter-spacing:.09em;margin:0 0 26px;font-weight:700}
+.official-article{font-size:13px;font-weight:700;margin:20px 0 8px;letter-spacing:.04em}
+.official-heading{margin:0 0 14px;line-height:1.6}
+.official-paragraph{margin:0 0 12px;text-align:justify}
+.official-bullet{margin:0 0 6px 18px;text-indent:-14px}
+.official-closing{margin:18px 0 30px}
+.official-table{width:100%;border-collapse:collapse;margin:14px 0}
+.official-table caption{caption-side:top;text-align:left;font-style:italic;margin-bottom:6px;font-size:12px;color:#64748b}
+.official-table th{text-align:left;font-weight:700;width:42%;padding:5px 8px 5px 0;vertical-align:top;font-size:12px}
+.official-table td{padding:5px 0;vertical-align:top;font-size:12px}
+.official-table tr+tr th,.official-table tr+tr td{border-top:1px solid #e8edf2}
+.official-signature{margin:22px 0 10px}
+.official-signature>b{display:block;font-size:12px;margin-bottom:14px;letter-spacing:.03em}
+.official-signatory{margin-bottom:22px}
+.official-rule{width:230px;border-bottom:1px solid #334155;margin-bottom:5px}
+.official-signatory b{display:block;font-size:12px}
+.official-signatory span{display:block;font-size:11px;color:#475569}
+.official-pagebreak{border:0;border-top:1px dashed #cbd5e1;margin:26px 0}
+.doc-actions{padding:20px;position:sticky;top:16px}
+.doc-actions h2{font-size:15px;margin:0 0 14px}
+.doc-actions h3{font-size:13px;margin:22px 0 10px}
+.doc-hint{font-size:11.5px;color:#64748b;line-height:1.5;margin:8px 0 14px}
+.issued-list{margin-top:18px;border-top:1px solid var(--border);padding-top:16px}
+.issued-row{display:flex;align-items:center;gap:10px;width:100%;text-align:left;background:#f8fafc;border:1px solid var(--border);border-radius:7px;padding:9px 11px;margin-bottom:7px;font:inherit;color:inherit}
+.issued-row:hover{background:#f1f5f9}
+.issued-row span{display:flex;flex-direction:column;flex:1;min-width:0}
+.issued-row b{font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.issued-row small{font-size:10.5px;color:#94a3b8;margin-top:2px}
+@media (max-width:900px){
+  .doc-generator{grid-template-columns:1fr}
+  .doc-actions{position:static}
+  .doc-preview-panel .paper.official{padding:26px 22px;max-height:none}
+}
 .compliance-note{background:#edf7f0;border:1px solid #cde6d5;border-radius:8px;padding:12px 16px;display:flex;align-items:center;gap:11px;color:#15803d;margin-bottom:16px}.compliance-note>div{display:flex;flex-direction:column;flex:1}.compliance-note b{font-size:14px}.compliance-note span{font-size:12px;color:#64748b;margin-top:3px}
 .placement-pill{height:34px;display:flex;align-items:center;gap:7px;padding:0 11px;border:1px solid #bbf7d0;background:#f0fdf4;color:#166534;border-radius:18px;font-size:13px;white-space:nowrap}.placement-pill i{width:3px;height:3px;border-radius:50%;background:#86b895}.placement-pill b{font-weight:700}.notification-wrap{position:relative}.notification-menu{position:absolute;right:0;top:43px;width:340px;background:#fff;border:1px solid var(--border);border-radius:10px;box-shadow:0 18px 50px rgba(15,23,42,.16);overflow:hidden;z-index:100}.notification-menu-head{display:flex;justify-content:space-between;align-items:center;padding:13px 15px;border-bottom:1px solid var(--border);font-size:13px}.notification-menu>button{width:100%;display:flex;gap:10px;padding:12px 15px;border:0;border-bottom:1px solid #edf1f4;background:#fff;text-align:left}.notification-menu>button:hover{background:#f8fafc}.notification-menu>button:last-child{border:0}.notification-menu>button div{display:flex;flex-direction:column}.notification-menu>button b{font-size:13px}.notification-menu>button p{font-size:12px;line-height:1.45;color:#64748b;margin:4px 0}.notification-menu>button small{font-size:11px;color:#94a3b8}.notification-dot{width:7px;height:7px;border-radius:50%;margin-top:3px;flex:none}.notification-dot.rose{background:#e11d48}.notification-dot.green{background:#10b981}.notification-dot.amber{background:#f59e0b}
 .requirement-item{border-bottom:1px solid #edf1f4}.requirement-item:last-child{border:0}.requirement-item .requirement-row{border:0}.requirement-item.is-rejected{background:#fffafb}.rejection-callout{margin:0 16px 15px 54px;padding:12px 13px;border:1px solid #fecdd3;background:#fff1f2;border-radius:7px;display:flex;align-items:center;gap:10px}.rejection-symbol{width:28px;height:28px;flex:none;border-radius:50%;display:grid;place-items:center;background:#ffe4e6;color:#be123c}.rejection-callout>div:nth-child(2){flex:1}.rejection-callout b{font-size:13px;color:#9f1239}.rejection-callout p{font-size:12px;color:#9f1239;line-height:1.5;margin:3px 0 0}.replacement-drop{min-height:150px;border:1.5px dashed #b8c6d0;border-radius:8px;background:#f8fafc;margin:18px 0 0;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#64748b;gap:7px;cursor:pointer;transition:.2s}.replacement-drop:hover{border-color:#15803d;background:#f0fdf4}.replacement-drop.has-file{border-color:#10b981;background:#ecfdf5;color:#047857}.replacement-drop input{display:none}.replacement-drop b{font-size:14px;color:#334155}.replacement-drop span{font-size:12px}.replacement-modal>p b{color:#334155}

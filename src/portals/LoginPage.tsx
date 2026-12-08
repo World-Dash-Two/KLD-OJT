@@ -1,7 +1,7 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Icon } from '../components/primitives'
 import { RoleSwitcher } from '../components/RoleSwitcher'
-import { api, API_CONFIGURED, ApiError, type SessionUser } from '../lib/api'
+import { api, ApiError, type SessionUser } from '../lib/api'
 import type { Role } from '../types'
 
 /**
@@ -29,6 +29,23 @@ export function Login({
   const [passwordVisible, setPasswordVisible] = useState(false)
   const [submitting, setSubmitting] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  /**
+   * Whether no API answered at all.
+   *
+   * This used to be a build-time constant, which could only be right by accident:
+   * the same bundle is served both by the Express server (API on its own origin)
+   * and by a static host (no API anywhere). Asking the server once is the only way
+   * to know, and it keeps the banner from appearing in front of a working app.
+   */
+  const [serverMissing, setServerMissing] = useState(false)
+
+  useEffect(() => {
+    let cancelled = false
+    api.health()
+      .then(() => { if (!cancelled) setServerMissing(false) })
+      .catch(() => { if (!cancelled) setServerMissing(true) })
+    return () => { cancelled = true }
+  }, [])
   const isInvalidEmail = email.length > 4 && !email.endsWith('@kld.edu.ph')
 
   const submit = async (event: React.FormEvent) => {
@@ -57,7 +74,7 @@ export function Login({
           <img className="brand-seal" src={`${import.meta.env.BASE_URL}kld-seal.png`} alt="Kolehiyo ng Lungsod ng Dasmariñas seal" width={72} height={72} decoding="async"/>
         </div>
 
-        <h1 className="login-title">Practicum Desk</h1>
+        <h1 className="login-title">KLD Intern Portal</h1>
         <p className="login-subtitle">Kolehiyo ng Lungsod ng Dasmariñas</p>
 
         <label htmlFor="login-email">Institutional email</label>
@@ -107,10 +124,10 @@ export function Login({
         {/* The server's own message, announced rather than only coloured. */}
         {error && <div className="validation error" id="login-error" role="alert">{error}</div>}
 
-        {!API_CONFIGURED && <div className="validation" role="note" style={{ marginTop: 14 }}>
-          This static build has no backend attached, so signing in cannot work here.
-          Run the API locally (<code>npm run demo</code> in <code>server/</code>) and use{' '}
-          <code>npm run dev</code> — see MERN_SETUP.md.
+        {serverMissing && <div className="validation" role="note" style={{ marginTop: 14 }}>
+          No API is answering on this address, so signing in cannot work here.
+          Start the server (<code>npm run demo</code> in <code>server/</code>) — see
+          MERN_SETUP.md.
         </div>}
 
         <div className="divider"><span>DEMO ACCESS</span></div>

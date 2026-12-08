@@ -24,7 +24,31 @@ npm run demo
 ```
 
 Check **http://localhost:4000/api/health** returns `{"ok":true,"database":"connected"}`.
-Then in a second terminal, from the repository root:
+
+### One address instead of two
+
+There is a second script that builds the front end and lets the same server hand
+it out, so the whole system is one URL — **http://localhost:4000** — and the
+session cookie stays on one origin:
+
+```powershell
+cd $HOME\KLD-OJT
+npm install
+npm run build
+
+cd server
+npm run demo:all
+```
+
+Open **http://localhost:4000** and sign in. Use this when you want to show the
+system to someone, or open it from another device on your network: `npm run dev`
+binds to your machine only, and a cross-origin cookie over plain http is refused
+by browsers, so the two-terminal setup cannot be opened from a phone or a second
+laptop. `demo:all` is just `node src/index.js --serve-client`.
+
+### The two-terminal developer setup
+
+From a second terminal, from the repository root:
 
 ```bash
 npm install

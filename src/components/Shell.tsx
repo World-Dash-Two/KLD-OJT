@@ -90,7 +90,7 @@ export function Shell({
     <aside className={drawerOpen ? 'sidebar open' : 'sidebar'}>
       <div className="sidebar-brand">
         <Crest/>
-        <div><b>KLD</b><span>Practicum Desk</span></div>
+        <div><b>KLD</b><span>Intern Portal</span></div>
         <button className="mobile-close" onClick={() => setDrawerOpen(false)} aria-label="Close navigation"><Icon name="x"/></button>
       </div>
       <div className="nav-label">{copy.navLabel}</div>

@@ -5,6 +5,7 @@ import type { Role } from '../types'
 import { AdminDashboardPage } from './AdminDashboardPage'
 import { AuditLogsPage } from './AuditLogsPage'
 import { BatchGeneratorPage } from './BatchGeneratorPage'
+import { DocumentsGeneratorPage } from '../components/DocumentsGeneratorPage'
 import { CertificateGeneratorPage } from './CertificateGeneratorPage'
 import { CompaniesAdminPage } from './CompaniesAdminPage'
 import { DeploymentPage } from './DeploymentPage'
@@ -17,8 +18,9 @@ export const AdminPage = {
   VerificationQueue: 2,
   Deployment: 3,
   BatchGenerator: 4,
-  CertificateGenerator: 5,
-  AuditLogs: 6,
+  InstitutionalDocuments: 5,
+  CertificateGenerator: 6,
+  AuditLogs: 7,
 } as const
 
 /**
@@ -67,6 +69,9 @@ export function AdminPortal({
     {activePage === AdminPage.VerificationQueue && <VerificationQueuePage/>}
     {activePage === AdminPage.Deployment && <DeploymentPage/>}
     {activePage === AdminPage.BatchGenerator && <BatchGeneratorPage/>}
+    {activePage === AdminPage.InstitutionalDocuments && (
+      <DocumentsGeneratorPage role="coordinator" canIssue/>
+    )}
     {activePage === AdminPage.CertificateGenerator && <CertificateGeneratorPage/>}
     {activePage === AdminPage.AuditLogs && <AuditLogsPage/>}
   </Shell>

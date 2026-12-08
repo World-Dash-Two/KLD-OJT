@@ -64,7 +64,9 @@ export const uploadSchema = z.object({
    */
   contentBase64: z
     .string()
-    .max(14_000_000, 'That file is too large. The limit is 10 MB.')
+    // The route re-checks the decoded size against MAX_UPLOAD_BYTES, which is what
+    // decides the message the student sees; this is only a guard on the string.
+    .max(14_000_000, 'That file is too large for this server.')
     .optional(),
 })
 
@@ -75,4 +77,15 @@ export const issueCertificatesSchema = z.object({
 export const paginationSchema = z.object({
   page: z.coerce.number().int().min(1).default(1),
   limit: z.coerce.number().int().min(1).max(100).default(50),
+})
+
+/**
+ * Issuing a generated document.
+ *
+ * Both ids are optional: a coordinator may issue an endorsement for the student's
+ * own recorded placement, or name a specific student and company.
+ */
+export const issueDocumentSchema = z.object({
+  studentId: z.string().trim().min(1).optional(),
+  companyId: z.string().trim().min(1).optional(),
 })

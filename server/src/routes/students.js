@@ -1,5 +1,5 @@
 import { Router } from 'express'
-import { requireCoordinator } from '../auth.js'
+import { requireAuth, requireCoordinator } from '../auth.js'
 import { Certificate, Requirement, User } from '../models.js'
 
 export const studentsRouter = Router()
@@ -82,6 +82,55 @@ studentsRouter.get('/', requireCoordinator, async (_req, res, next) => {
         }
       }),
     })
+  } catch (error) {
+    next(error)
+  }
+})
+
+/**
+ * The details a generated document needs, which the student owns.
+ *
+ * Kept on the student's own record and writable only by that student, because
+ * these strings are printed verbatim on a Letter of Intent that goes to a host
+ * partner. A coordinator cannot edit them: the point of the letter is that the
+ * student states their own particulars.
+ */
+const PROFILE_FIELDS = [
+  'program', 'yearLevel', 'section', 'contactNumber', 'homeAddress',
+  'startDate', 'endDate',
+]
+
+studentsRouter.patch('/me/profile', requireAuth, async (req, res, next) => {
+  try {
+    const updates = {}
+    for (const field of PROFILE_FIELDS) {
+      if (req.body[field] === undefined) continue
+      const value = req.body[field]
+      if (value === null || value === '') {
+        updates[field] = null
+      } else if (field === 'startDate' || field === 'endDate') {
+        const date = new Date(value)
+        if (Number.isNaN(date.getTime())) {
+          return res.status(400).json({ error: `${field} is not a valid date` })
+        }
+        updates[field] = date
+      } else {
+        if (typeof value !== 'string') {
+          return res.status(400).json({ error: `${field} must be text` })
+        }
+        if (value.length > 200) {
+          return res.status(400).json({ error: `${field} is too long` })
+        }
+        updates[field] = value.trim()
+      }
+    }
+
+    const updated = await User.findByIdAndUpdate(req.user._id, updates, {
+      new: true,
+      runValidators: true,
+    }).select('name email studentId program yearLevel section contactNumber homeAddress startDate endDate role').lean()
+
+    res.json({ student: updated })
   } catch (error) {
     next(error)
   }

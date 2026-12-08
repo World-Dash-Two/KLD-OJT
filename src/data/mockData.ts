@@ -22,6 +22,8 @@ export const REQUIRED_PRACTICUM_HOURS = 400
 export const STUDENT_NAV: NavItem[] = [
   { label: 'Company & Slots', icon: 'building' },
   { label: 'Documents & LOI', icon: 'file' },
+  // The four institutional forms, rendered from this student's own record.
+  { label: 'Official Documents', icon: 'file' },
   { label: 'Requirements', icon: 'upload' },
 ]
 
@@ -33,6 +35,8 @@ export const ADMIN_NAV: NavItem[] = [
   { label: 'Verification Queue', icon: 'check' },
   { label: 'Deployment Tracker', icon: 'users' },
   { label: 'Batch Generator', icon: 'file' },
+  // KLD's own forms: Letter of Intent, Endorsement, MoA, Introduction.
+  { label: 'Institutional Documents', icon: 'file' },
   { label: 'Certificates', icon: 'shield' },
   { label: 'Audit Logs', icon: 'activity' },
 ]

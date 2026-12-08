@@ -1,7 +1,7 @@
 import { useRef, useState, type ChangeEvent } from 'react'
 import { EmptyState } from '../components/feedback'
 import { useDialog } from '../hooks/useDialog'
-import { api, ApiError } from '../lib/api'
+import { api, ApiError, MAX_UPLOAD_BYTES, MAX_UPLOAD_MEGABYTES } from '../lib/api'
 import { documentStatusLabel, documentStatusTone } from '../lib/documentDisplay'
 import type { DocumentRecord } from '../types'
 import { Badge, Icon } from '../components/primitives'
@@ -10,7 +10,7 @@ import { PageHeading } from '../components/shared'
 type ChecklistTab = 'pre-deployment' | 'post-ojt'
 
 const ACCEPTED_UPLOAD_EXTENSIONS = ['.pdf', '.png', '.jpg', '.jpeg']
-const MAX_UPLOAD_BYTES = 10 * 1024 * 1024
+
 
 function formatMegabytes(bytes: number): string {
   return `${(bytes / (1024 * 1024)).toFixed(1)} MB`
@@ -95,7 +95,9 @@ export function RequirementsPage({ preDeploymentDocuments, postOjtDocuments, onR
     }
     if (selectedFile.size > MAX_UPLOAD_BYTES) {
       setReplacementFileName('')
-      setReplacementFileError(`That file is ${formatMegabytes(selectedFile.size)}. The limit is 10 MB.`)
+      setReplacementFileError(
+        `That file is ${formatMegabytes(selectedFile.size)}. The limit is ${MAX_UPLOAD_MEGABYTES} MB.`,
+      )
       if (fileInputRef.current) fileInputRef.current.value = ''
       return
     }
@@ -267,7 +269,11 @@ export function RequirementsPage({ preDeploymentDocuments, postOjtDocuments, onR
           <input ref={fileInputRef} type="file" accept={ACCEPTED_UPLOAD_EXTENSIONS.join(',')} onChange={handleReplacementFileChosen}/>
           <Icon name={replacementFileName ? 'check' : 'upload'} size={25}/>
           <b>{replacementFileName || 'Choose a PDF or image file'}</b>
-          <span>{replacementFileName ? 'Ready to submit as a replacement' : 'PDF, PNG, or JPG · Maximum 10 MB'}</span>
+          <span>
+            {replacementFileName
+              ? 'Ready to submit as a replacement'
+              : `PDF, PNG, or JPG · Maximum ${MAX_UPLOAD_MEGABYTES} MB`}
+          </span>
         </label>
         {replacementFileError && <p className="validation error" role="alert" style={{ color: '#c43d4d', fontSize: '11px', marginTop: '8px' }}>{replacementFileError}</p>}
         <div className="modal-actions">

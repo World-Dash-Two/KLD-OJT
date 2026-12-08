@@ -3,13 +3,15 @@ import { Shell } from '../components/Shell'
 import type { DocumentRecord, Role } from '../types'
 import { CompanySelectionPage } from './CompanySelectionPage'
 import { DocumentsPage } from './DocumentsPage'
+import { DocumentsGeneratorPage } from '../components/DocumentsGeneratorPage'
 import { RequirementsPage } from './RequirementsPage'
 
 /** Page indices must match the order of STUDENT_NAV. */
 const StudentPage = {
   CompanySelection: 0,
   Documents: 1,
-  Requirements: 2,
+  OfficialDocuments: 2,
+  Requirements: 3,
 } as const
 
 /**
@@ -44,6 +46,9 @@ export function StudentPortal({
   >
     {activePage === StudentPage.CompanySelection && <CompanySelectionPage onReload={onReload}/>}
     {activePage === StudentPage.Documents && <DocumentsPage certificateIssued={certificateIssued}/>}
+    {activePage === StudentPage.OfficialDocuments && (
+      <DocumentsGeneratorPage role="student" canIssue={false}/>
+    )}
     {activePage === StudentPage.Requirements && (
       <RequirementsPage
         preDeploymentDocuments={preDeploymentDocuments}

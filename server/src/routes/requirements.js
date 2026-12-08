@@ -9,13 +9,30 @@ import { reviewSchema, uploadSchema } from '../validation.js'
  * Returns `{ ok: true, mimeType }` or `{ ok: false, error }` so the caller can
  * answer with the reason rather than a generic rejection.
  */
-export const MAX_UPLOAD_BYTES = 10 * 1024 * 1024
+/**
+ * The largest scan a student may upload.
+ *
+ * 10 MB is generous for a scanned receipt. Vercel caps the body of a serverless
+ * request at 4.5 MB *including* the base64 envelope, which costs about a third of
+ * the size, so a 10 MB file could never arrive there and the student would see a
+ * host error page instead of a clear message. Deployed builds therefore lower the
+ * ceiling to 3 MB (4.0 MB encoded), and the API refuses anything larger with a
+ * sentence the student can act on. Running the server yourself keeps 10 MB.
+ */
+const MEGABYTE = 1024 * 1024
+export const MAX_UPLOAD_BYTES = process.env.VERCEL
+  ? 3 * MEGABYTE
+  : 10 * MEGABYTE
+export const MAX_UPLOAD_MEGABYTES = MAX_UPLOAD_BYTES / MEGABYTE
 
 export function inspectUpload(bytes, filename) {
   if (!bytes.length) return { ok: false, error: 'The uploaded file is empty.' }
   if (bytes.length > MAX_UPLOAD_BYTES) {
     const megabytes = (bytes.length / (1024 * 1024)).toFixed(1)
-    return { ok: false, error: `That file is ${megabytes} MB. The limit is 10 MB.` }
+    return {
+      ok: false,
+      error: `That file is ${megabytes} MB. The limit is ${MAX_UPLOAD_MEGABYTES} MB.`,
+    }
   }
 
   // Magic numbers. A file renamed from .exe to .pdf fails here.

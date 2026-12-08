@@ -1,6 +1,6 @@
-# KLD-OJT — Practicum Desk
+# KLD-OJT — KLD Intern Portal
 
-A single-page web application ("Practicum Desk") for managing the BS Psychology On-the-Job Training (OJT) practicum at Kolehiyo ng Lungsod ng Dasmariñas (KLD). It presents three role-based surfaces — an institutional login screen, a student portal, and a coordinator portal — covering placement selection, requirement uploads, document generation and certificate issuance.
+A single-page web application (the "KLD Intern Portal") for managing the BS Psychology On-the-Job Training (OJT) practicum at Kolehiyo ng Lungsod ng Dasmariñas (KLD). It presents three role-based surfaces — an institutional login screen, a student portal, and a coordinator portal — covering placement selection, requirement uploads, document generation and certificate issuance.
 
 > **Current status: MERN application.** React front end, Express API, MongoDB
 > database. Sign-in checks a bcrypt hash and issues an httpOnly session cookie;
@@ -404,7 +404,7 @@ This file **is** the app's content/metadata configuration. Currently:
 
 ```json
 {
-  "title": "KLD Practicum Desk — OJT Portal",
+  "title": "KLD Intern Portal — OJT Management",
   "description": "Manage BS Psychology OJT placements, requirements, document generation, and verification in one portal for KLD students and coordinators.",
   "robots": { "index": false },
   "accessibility": { "addBypassLinks": false, "ignoreReducedMotion": false }

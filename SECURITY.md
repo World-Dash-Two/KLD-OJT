@@ -1,4 +1,4 @@
-# Security Policy — KLD-OJT Practicum Desk
+# Security Policy — KLD Intern Portal (KLD-OJT)
 
 This document records the security posture of this repository: what is implemented, what is
 deliberately absent, what was audited, and how to report a problem.

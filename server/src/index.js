@@ -1,121 +1,16 @@
 import 'dotenv/config'
-import cookieParser from 'cookie-parser'
-import cors from 'cors'
-import express from 'express'
-import helmet from 'helmet'
-import { attachUser } from './auth.js'
-import { connect, isConnected } from './db.js'
-import { activityRouter, statsRouter } from './routes/activity.js'
-import { authRouter } from './routes/auth.js'
-import { certificatesRouter } from './routes/certificates.js'
-import { companiesRouter } from './routes/companies.js'
-import { requirementsRouter } from './routes/requirements.js'
-import { studentsRouter } from './routes/students.js'
+import { connect } from './db.js'
+import { createApp } from './app.js'
 
-export function createApp() {
-  const app = express()
+export { createApp }
 
-  // `trust proxy` is needed behind Render/Railway so req.ip is the real client
-  // address and express-rate-limit counts the right thing.
-  app.set('trust proxy', 1)
-
-  /**
-   * Helmet's defaults include a Content-Security-Policy of `default-src 'self'`.
-   * That header is meant for documents, but it was being sent on every JSON
-   * response too, and a browser that faithfully applied it refused the API's own
-   * cross-origin calls. An API serves JSON, never HTML, so the document-oriented
-   * policies are turned off here and the useful ones (nosniff, frame options,
-   * HSTS, referrer policy, no x-powered-by) are kept.
-   */
-  app.use(helmet({
-    contentSecurityPolicy: false,
-    crossOriginResourcePolicy: { policy: 'cross-origin' },
-    crossOriginEmbedderPolicy: false,
-  }))
-
-  /**
-   * CORS with credentials. The browser sends the session cookie cross-origin
-   * (Vite on :5173 calling the API on :4000 during development), which it will
-   * only do if the origin is named exactly and credentials are allowed. A
-   * wildcard origin cannot be combined with cookies.
-   */
-  /**
-   * Dev defaults cover both the Vite dev server (5173) and `vite preview`
-   * (4173), because testing the production build locally is normal and the old
-   * single default made the API look broken with a CORS error in the console.
-   * In production CORS_ORIGIN must name the real site, so a preview port is not
-   * added there.
-   */
-  const defaultOrigins = process.env.NODE_ENV === 'production'
-    ? []
-    : ['http://localhost:5173', 'http://localhost:4173']
-  const allowedOrigins = (process.env.CORS_ORIGIN ?? defaultOrigins.join(','))
-    .split(',')
-    .map(origin => origin.trim())
-    .filter(Boolean)
-
-  app.use(cors({
-    origin(origin, callback) {
-      // No Origin header means a same-origin or server-to-server request.
-      if (!origin) return callback(null, true)
-      if (allowedOrigins.includes(origin)) return callback(null, true)
-      // localhost and 127.0.0.1 are the same host but different origins, and a
-      // browser may use either, so in development accept the pair.
-      if (process.env.NODE_ENV !== 'production') {
-        const match = origin.match(/^http:\/\/(localhost|127\.0\.0\.1):(\d+)$/)
-        if (match && allowedOrigins.some(allowed => allowed.includes(`:${match[2]}`))) {
-          return callback(null, true)
-        }
-      }
-      callback(new Error(`Origin ${origin} is not allowed`))
-    },
-    credentials: true,
-  }))
-
-  /**
-   * NOTE(review): `attachUser` is mounted here once for every /api route, and
-   * some routers call it again per route (companies.js). It is idempotent but
-   * inconsistent — one mount at this level would be the single source of truth.
-   *
-   * 100 kB was enough while an upload stored only a filename. Now the bytes travel
-   * in the JSON body base64-encoded, so the limit has to clear 10 MB of binary
-   * (about 13.4 MB encoded) plus envelope. Anything above this is refused here
-   * with a 413 before the route runs; the route still re-checks the decoded size,
-   * because express's own limit also applies to every other JSON request.
-   */
-  app.use(express.json({ limit: '15mb' }))
-  app.use(cookieParser())
-
-  app.get('/api/health', (_req, res) => {
-    res.json({ ok: true, database: isConnected() ? 'connected' : 'disconnected' })
-  })
-
-  // attachUser runs once for every route below, so handlers can just read
-  // req.user instead of each one parsing the cookie again.
-  app.use('/api/auth', attachUser, authRouter)
-  app.use('/api/companies', attachUser, companiesRouter)
-  app.use('/api/requirements', attachUser, requirementsRouter)
-  app.use('/api/certificates', attachUser, certificatesRouter)
-  app.use('/api/activity', attachUser, activityRouter)
-  app.use('/api/stats', attachUser, statsRouter)
-  app.use('/api/students', attachUser, studentsRouter)
-
-  app.use('/api', (_req, res) => res.status(404).json({ error: 'Unknown endpoint' }))
-
-  // Central error handler: never leak a stack trace to the client.
-  app.use((error, _req, res, _next) => {
-    const status = error.status && error.status >= 400 ? error.status : 500
-    const message = status === 500 ? 'Something went wrong' : error.message
-    if (status === 500) console.error('[api]', error)
-    res.status(status).json({ error: message })
-  })
-
-  return app
-}
-
-/** Not "run directly" in the ESM sense — the suite sets NODE_ENV=test before
- * importing this module, which is what keeps createApp() from binding the port
- * during tests. Any other import (a script, a tool) WILL start listening. */
+/**
+ * Starts the process when this file is run directly.
+ *
+ * Everything about the application itself lives in `app.js`. This file only
+ * decides how it is started: connect, seed an empty database, and listen. Tests
+ * import `createApp` and skip all of it.
+ */
 if (process.env.NODE_ENV !== 'test') {
   const port = Number(process.env.PORT ?? 4000)
   connect()

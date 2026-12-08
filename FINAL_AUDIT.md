@@ -1,6 +1,6 @@
 # Final Production-Readiness Audit
 
-**Project:** KLD Practicum Desk — OJT Portal
+**Project:** KLD Intern Portal — OJT Management
 **Commit audited:** `fbde9ca` (baseline) → fixes applied in this pass
 **Date:** 2026-12-06
 **Scope:** the whole repository — 44 source/config files, 2,942 lines of TypeScript/TSX/CSS

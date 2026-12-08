@@ -17,6 +17,13 @@ const companySchema = new Schema(
     field: { type: String, required: true, trim: true },
     quota: { type: Number, required: true, min: 0 },
     occupied: { type: Number, required: true, min: 0, default: 0 },
+    /**
+     * Who the Endorsement Letter and Letter of Intent are addressed to. Held
+     * separately from `contactPerson` because that field is the day-to-day
+     * contact, who is often not the officer who signs.
+     */
+    officerName: { type: String, trim: true, default: null },
+    officerPosition: { type: String, trim: true, default: null },
     /** Derived, never stored by hand: see the pre-validate hooks below. */
     available: { type: Number, min: 0 },
     status: {
@@ -79,6 +86,20 @@ const userSchema = new Schema(
     completedHours: { type: Number, default: 0, min: 0 },
     requiredHours: { type: Number, default: 400, min: 0 },
     completedOn: { type: String, default: null },
+    /**
+     * Details the generated institutional documents need and the app did not
+     * previously store. Every one is optional: the Letter of Intent and the
+     * Endorsement Letter print blanks where a value is missing, which is exactly
+     * what the paper forms do, rather than inventing a plausible-looking value.
+     */
+    program: { type: String, trim: true, default: null },
+    yearLevel: { type: String, trim: true, default: null },
+    section: { type: String, trim: true, default: null },
+    contactNumber: { type: String, trim: true, default: null },
+    homeAddress: { type: String, trim: true, default: null },
+    /** Tentative training window, used by the Letter of Intent. */
+    startDate: { type: Date, default: null },
+    endDate: { type: Date, default: null },
   },
   { timestamps: true },
 )
@@ -151,6 +172,43 @@ const storedFileSchema = new Schema(
 
 storedFileSchema.index({ student: 1, createdAt: -1 })
 
+/**
+ * A generated document, stored after issuance.
+ *
+ * The four institutional forms are produced from live records, but a letter that
+ * has been issued must not silently change when a student later edits their
+ * profile: what the host partner received has to stay what it was. The bytes are
+ * therefore frozen here at issue time, along with the data that produced them, so
+ * the record can be re-downloaded or audited later.
+ */
+const issuedDocumentSchema = new Schema(
+  {
+    /** Which template produced it. */
+    kind: {
+      type: String,
+      enum: ['letter-of-intent', 'endorsement', 'moa', 'introduction'],
+      required: true,
+    },
+    /** The student it concerns, for the two student-specific forms. */
+    student: { type: Schema.Types.ObjectId, ref: 'User', default: null },
+    /** The host partner, for endorsement and MoA. */
+    company: { type: Schema.Types.ObjectId, ref: 'Company', default: null },
+    studentName: { type: String, required: true },
+    companyName: { type: String, default: null },
+    filename: { type: String, required: true },
+    mimeType: { type: String, default: 'application/pdf' },
+    size: { type: Number, required: true },
+    data: { type: Buffer, required: true, select: false },
+    /** Who issued it and when — the audit trail for a legal document. */
+    issuedBy: { type: Schema.Types.ObjectId, ref: 'User', required: true },
+    issuedByName: { type: String, required: true },
+  },
+  { timestamps: true },
+)
+
+issuedDocumentSchema.index({ student: 1, kind: 1, createdAt: -1 })
+issuedDocumentSchema.index({ company: 1, kind: 1, createdAt: -1 })
+
 const certificateSchema = new Schema(
   {
     student: { type: Schema.Types.ObjectId, ref: 'User', required: true },
@@ -183,6 +241,8 @@ activitySchema.index({ createdAt: -1 })
 
 export const Company = model('Company', companySchema)
 export const User = model('User', userSchema)
+export const IssuedDocument = mongoose.models.IssuedDocument || mongoose.model('IssuedDocument', issuedDocumentSchema)
+
 export const StoredFile = mongoose.models.StoredFile || mongoose.model('StoredFile', storedFileSchema)
 
 export const Requirement = model('Requirement', requirementSchema)

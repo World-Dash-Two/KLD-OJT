@@ -3,7 +3,7 @@
   "version": "1.0.0",
   "private": true,
   "type": "module",
-  "description": "Express + MongoDB API for KLD Practicum Desk",
+  "description": "Express + MongoDB API for the KLD Intern Portal",
   "main": "src/index.js",
   "engines": {
     "node": ">=20"
@@ -15,7 +15,10 @@
     "test": "node --test tests/",
     "demo": "node src/index.js",
     "check-db": "node src/check-db.js",
-    "fix-uri": "node src/fix-uri.js"
+    "fix-uri": "node src/fix-uri.js",
+    "demo:all": "node src/index.js --serve-client",
+    "vercel-build": "echo \"API only \u2014 the client is built by the Vercel project as a separate output\"",
+    "test:all": "node --test tests/"
   },
   "dependencies": {
     "bcryptjs": "^2.4.3",

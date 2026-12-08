@@ -13,7 +13,7 @@
  * The xref offsets must be byte-accurate or viewers refuse the file, so they are
  * computed from the assembled parts rather than written by hand.
  */
-export function buildSamplePdf(title, subtitle = 'KLD Practicum Desk - sample record') {
+export function buildSamplePdf(title, subtitle = 'KLD Intern Portal - sample record') {
   const lines = [
     { text: title, size: 18, y: 760 },
     { text: subtitle, size: 11, y: 735 },
