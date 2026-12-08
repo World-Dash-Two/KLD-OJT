@@ -49,94 +49,82 @@ the command is given so you can check it again.
 
 ## Project overview
 
-KLD-OJT is a **client-side only** React application. A single page holds three top-level views selected by a demo role switcher:
+KLD-OJT (the "KLD Intern Portal") is a full-stack web application for the BS Psychology On-the-Job Training (OJT) practicum at Kolehiyo ng Lungsod ng Dasmariñas (KLD). The React front end is a single-page app with three surfaces — an institutional sign-in screen, a student portal, and a coordinator portal. An Express API in `server/` sits behind the front end and talks to MongoDB. The browser never connects to the database directly.
 
-| View | Description |
+| Surface | What it is |
 |---|---|
-| **Login** | Institutional cover screen with `@kld.edu.ph` email validation and two "quick demo access" buttons |
-| **Student portal** | Company & slot selection, document templates / Letter of Intent builder, requirement uploads |
-| **Coordinator portal** | Overview dashboard, companies & slots, verification queue, deployment tracker, batch document generator, certificate generator, audit logs |
+| **Login** | Institutional cover screen. Signs in against the API with email and password; includes `@kld.edu.ph` validation and two demo buttons that use the seeded accounts. |
+| **Student portal** | Company and slot selection, document templates and the Letter of Intent builder, requirement uploads, and the certificate of completion. |
+| **Coordinator portal** | Overview dashboard, companies and slots, verification queue, deployment tracker, batch document generator, certificate generator, audit logs. |
 
-Navigation is an integer index (`active: number`) into a per-role array of page definitions — there is no router and no URL changes between screens.
+Navigation inside each portal is just a number: the index of the screen in `STUDENT_NAV` / `ADMIN_NAV` (`src/data/mockData.ts`). There is no router, and the URL does not change between screens. When the app loads, it asks the API who is signed in (`GET /api/auth/me`); the session cookie decides whether you see the login screen or a workspace.
 
-The app is built from a Figma Make scaffold and is deployed to GitHub Pages.
+The project started as a Figma Make scaffold. The front end can deploy to GitHub Pages as a static site, or to Vercel (static front end plus serverless API — see `DEPLOY_VERCEL.md`), or anywhere Node runs. GitHub Pages cannot reach a database on its own, so the public Pages link is for looking at the design, not for signing in. See [Deployment](#deployment) and `MERN_SETUP.md`.
 
 ---
 
 ## Main features
 
-Everything below is implemented and reachable in the UI.
+Everything below is wired to the API. A few surfaces still have rough edges, and those are called out rather than papered over.
 
-### Login (`Login`)
+### Login (`LoginPage`)
 
-- **Single centred card.** One card over the campus photograph, centred on both axes at every
-  width. There is no marketing column: the old left-hand panel (headline, onboarding steps,
-  practicum-hours callout, institution footer) was removed. What remains is the seal, a title,
-  two fields, sign in, and the two demo-access buttons.
-- **Imagery.** The seal (`public/kld-seal.png`, white plate keyed out to transparency) sits above
-  the title. The campus photograph (`public/campus-*.jpg`) is the page background under a green
-  `linear-gradient` scrim on the same element, so headline contrast is stable at any crop.
-- **Copy is deliberately sparse.** No permanent hint line under the email field — the
-  `@kld.edu.ph` error only appears while the value is actually wrong.
+- One card over the campus photograph, centred at every width. What remains is the KLD seal, a title, two fields, sign in, and the two demo-access buttons.
+- The seal (`public/kld-seal.png`, white plate keyed to transparency) sits above the title. The campus photo (`public/campus-*.jpg`) is the page background under a green gradient scrim.
+- The form posts to `/api/auth/login`. If the address does not end in `@kld.edu.ph` an inline hint appears, but sign-in itself is decided by the server. A failed sign-in shows the server's message. The demo buttons sign in as the seeded student or coordinator — they are shortcuts to the same password check, not a bypass.
+- Sessions live in an httpOnly cookie (`kld_session`), so JavaScript cannot read it and a refresh restores the session through `/api/auth/me`.
 
 ### Role switcher (`RoleSwitcher`)
-- A pill in the header (and on the login screen) that switches between Login Screen, Student Portal and Coordinator Portal. This is a demo control, not a security boundary.
+
+- A pill in the header (and on the login screen) that jumps between Login Screen, Student Portal and Coordinator Portal. It is a demo shortcut that flips local state; it is not a security boundary. Authorization is enforced by the API — a student who flips the pill still gets 403s from coordinator routes.
 
 ### Student portal
-- **Company & slot selection** (`CompanySelection`): 6 accredited host training establishments (HTEs) with field of work, total and remaining slots. Live name search, field-of-work filter, "available slots only" toggle. Selecting a placement opens a confirmation dialog; confirming decrements that company's remaining slots in memory and shows a dismissible success banner naming the company. Full companies render as disabled. A search or filter that matches nothing renders an `EmptyState` with a Clear filters action.
-- **Document templates & LOI** (`Documents`):
-  - Certificate of Completion card that is **locked** until the coordinator issues it, then offers a preview.
-  - Two official template rows (KLD MOA, Parent's/Guardian's Consent Waiver) with download buttons that open a notice: export needs a document server.
-  - **Letter of Intent builder**: five editable fields plus a body paragraph, with a live letter-preview panel rendering the institutional letterhead. The preview is accurate; "Compile & Download LOI PDF" opens the same notice for the same reason.
-- **Requirement uploads** (`Requirements`): 8 pre-deployment requirements and 3 post-OJT deliverables. Per-row status (`Verified` / `Pending Review` / `Rejected` / `Not Submitted`), uploaded filename,
-and an upload dialog that accepts a file selection and returns the row to `Pending Review`. The same dialog serves a first upload and a re-upload; its heading switches between *Upload your document* and *Upload a clearer document*. Rejected rows show the coordinator's remarks. File rows and the eye button open a notice explaining that no files are stored in this build.
-The empty row reads "Choose a file", not "Choose file or drop here": there is no drop handler.
+
+- **Company & slot selection** (`CompanySelectionPage`): accredited host training establishments (HTEs) come from the database with field of work, quota, occupied and available slots. Name search, field-of-work filter and an "available slots only" toggle all filter client-side. Selecting a placement opens a confirmation dialog; confirming calls `POST /api/companies/:id/reserve`, which uses an atomic conditional update so two students cannot take the last slot. Full companies render disabled; a search or filter that matches nothing renders an `EmptyState` with a clear-filters action.
+- **Document templates & LOI** (`DocumentsPage`):
+  - Certificate of Completion card that stays locked until the coordinator issues the certificate (the issued state comes from `/api/certificates/me`).
+  - Two official template rows (KLD MOA, Parent's/Guardian's Consent Waiver). The download buttons generate a PDF in the browser (`src/lib/pdf.ts`) from the office's standard undertaking text — the generated page is an extract of the institutional form, not the full multi-page agreement.
+  - **Letter of Intent builder**: five editable fields plus a body paragraph, with a live letter-preview panel rendering the institutional letterhead. "Compile & Download LOI PDF" builds the PDF from exactly the fields on screen.
+- **Requirement uploads** (`RequirementsPage`): the checklist comes from the database — seven pre-deployment rows and the post-OJT rows defined in `server/src/checklist.js`. Each row shows its status (`Verified` / `Pending Review` / `Rejected` / `Not Submitted`), the uploaded filename, and an upload dialog shared between first upload and re-upload. Files are read as base64 and posted to the API; the server checks magic numbers and the 10 MB limit, stores the bytes in `StoredFile`, and marks the row `Pending Review`. Rejected rows show the coordinator's remarks, and re-uploading clears them. There is no drag-and-drop handler; the empty row reads "Choose a file". The file and eye buttons download the stored bytes.
 
 ### Coordinator portal
-- **Overview dashboard** (`AdminDashboard`): four KPI cards, an "action center" list that deep-links to other pages, a "placement by field" bar chart, and a compact activity table.
-- **Companies & slot management** (`CompaniesAdmin`): read-only table of HTEs with quota /
-  occupied / available / status columns. "Add company" and "Edit quota" open the same dialog
-  (the heading switches to *Edit <company>*); **Save company** explains that no store exists
-  rather than closing as if it had saved.
-- **Requirement verification queue** (`VerificationQueue`): review drawer showing student
-  details, a document preview placeholder, an **Approve & verify** action, and a reject flow
-  with four quick-remark chips or free-text remarks. **Both decisions write back to the
-  student's requirement list** through a shared alias map, and the queue row's own status
-  updates immediately. The search box filters by student, ID or document; the status filter
-  narrows to Pending/Verified/Rejected; an `EmptyState` appears when nothing matches. The
-  "pending reviews" badge counts the rows still pending.
-- **Intern deployment tracker** (`Deployment`): table of interns with pre-deployment verification count, practicum-hour progress bar and deployment status.
-- **Batch document generator** (`BatchGenerator`): endorsement / certificate mode tabs, an
-  eligibility checklist with a real selection (the button names the count and disables at
-  zero), and a live formal-document preview. "Generate" and the download icon open a notice:
-  the build has no document server, so nothing is produced or saved.
-- **Certificate of Completion generator** (`CertificateGenerator`): eligible-intern table with per-row and select-all checkboxes, batch issuance, an "issued" filter, and a full certificate preview that can be printed/saved as PDF via the browser.
-- **Audit logs & reports** (`AuditLogs`): read-only activity table with action types, IP addresses and filters. The search box filters the sample rows and shows an `EmptyState` when nothing matches. "View before / after" shows the record and explains that no snapshot is stored; "Export audit report" opens the same style of notice.
+
+- **Overview dashboard** (`AdminDashboardPage`): four KPI cards read from `/api/stats` (collection counts), an "action center" list that deep-links to other pages, a "placement by field" bar computed from the companies in the database, and a compact activity table from `/api/activity`.
+- **Companies & slot management** (`CompaniesAdminPage`): table of HTEs with quota, occupied, available and status. "Add company" and "Edit" open the same dialog; saving calls the create or update endpoint, the table refreshes from the API, and `available` / `status` are derived server-side.
+- **Requirement verification queue** (`VerificationQueuePage`): rows are everything in the database with status `Pending Review`. The review drawer shows the student's details and the actual stored document in an iframe. Approve & verify or reject with remarks (required); both verdicts write through to the database. The queue badge in the rail comes from `/api/stats`; the status filter offers Verified and Rejected even though the queue only lists pending rows — those options never match.
+- **Intern deployment tracker** (`DeploymentPage`): read-only table of students with verified-requirement counts, a practicum-hour progress bar and a deployment status derived from hours. The search box and both filter dropdowns above the table are placeholders — they do not filter anything yet.
+- **Batch document generator** (`BatchGeneratorPage`): endorsement and certificate tabs, a selectable checklist drawn from `/api/students/eligible` (students who have completed their required hours at a company), and a live formal-document preview. "Generate" builds the PDF in the browser from the current selection and downloads it. Both tabs draw from the same hours-based list; nothing here checks post-OJT verification.
+- **Certificate of Completion generator** (`CertificateGeneratorPage`): eligible-intern table with per-row and select-all checkboxes, a toggle between "not yet issued" and "issued", batch issuance through `/api/certificates`, and a full certificate preview that prints through the browser (save as PDF). Issuing certificates writes an audit-log entry naming who issued them and to whom.
+- **Audit logs & reports** (`AuditLogsPage`): live activity trail read from `/api/activity`, with search across actor/action/target/IP and a CSV export that walks the API pages and escapes per RFC 4180. The trail is written on real actions, but retention and immutability are not enforced.
 
 ---
 
 ## Technology stack
 
-Verified against `package.json` and the installed lockfile.
+Verified against `package.json`, `server/package.json` and the installed lockfiles.
 
-**Runtime**
-- React `^19.0.0` and React DOM `^19.0.0` — the only runtime dependencies. No router, no state library, no UI kit, no date library, no PDF library.
+**Runtime (front end)**
+- React `^19.0.0` and React DOM `^19.0.0` — the only front-end runtime dependencies. No router, no state library, no UI kit, no PDF library, no date library.
+
+**API (`server/`)**
+- Node.js (`>=20`), Express `^4.21.2`
+- MongoDB through Mongoose `^8.9.5` (Atlas or any MongoDB URI; falls back to an in-memory database for local demo when `MONGODB_URI` is unset)
+- `bcryptjs` for password hashing, `jsonwebtoken` for the session cookie, `cookie-parser`, `cors`, `helmet`, `express-rate-limit`, `zod` for request validation
+- `mongodb-memory-server` + `supertest` for the API test suite (30 tests)
 
 **Build and tooling**
-- Vite `^8.1.7` (installed 8.1.7)
-- `@vitejs/plugin-react` `^6.0.0`
+- Vite `^8.1.7`, `@vitejs/plugin-react` `^6.0.0`
 - TypeScript `^5.7.0` (installed 5.9.3), `strict: true`
-- Tailwind CSS `^4.0.0` via `@tailwindcss/vite` `^4.0.0` (installed 4.2.2)
+- Tailwind CSS `^4.0.0` via `@tailwindcss/vite` (installed 4.2.2)
 - `oxfmt` `^0.76.0` — formatter
-- `@types/node`, `@types/react`, `@types/react-dom`
+- pnpm **10.34.3**, pinned in `package.json` and the deploy workflow; `.mise.toml` / Actions pin Node **22** for the front end
 
-**Toolchain and CI**
-- Node.js **22** and pnpm **10.34.3**, pinned in `.mise.toml` and in the deploy workflow
-- GitHub Actions for build + GitHub Pages deployment
+**Deployment**
+- GitHub Actions + GitHub Pages (`.github/workflows/deploy.yml`) — static only; the live Pages site has no API behind it and cannot sign in
+- Optional Vercel deployment: static front end plus a serverless API under `api/` (see `DEPLOY_VERCEL.md`)
+- Any Node host (Render, Railway) works for the API; the database is Atlas M0 or any MongoDB (`MERN_SETUP.md`)
 
-**Fonts** — **Manrope** (UI) and **Newsreader** (display/headings), **self-hosted** as woff2 under `public/fonts/` and declared in `src/fonts.css` (latin + latin-ext subsets only). No third-party font request is made at runtime.
-
----
+**Fonts** — **Manrope** (UI) and **Newsreader** (display/headings), self-hosted as woff2 under `public/fonts/` and declared in `src/fonts.css` (latin and latin-ext subsets). The app makes no third-party font request at runtime.
 
 ## Project structure
 
