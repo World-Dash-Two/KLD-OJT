@@ -87,8 +87,13 @@ jobs:
           STATUS=$?
           tail -30 /tmp/probe.txt
           if [ $STATUS -ne 0 ]; then
-            REASON=$(grep -iE 'PROBE FAILED|libssl|libcrypto|ENOTFOUND|ECONNREFUSED|timed out|Download|checksum|EACCES|dont-have|versions' /tmp/probe.txt | tail -4 | tr '\n' ' ')
-            echo "::error::In-memory database could not start: ${REASON:-unknown, see log}"
+            # mongod's own output is JSON log lines where the useful text sits in
+            # attr.message.msg (the library fails to parse it, which is why the
+            # probe's own message never appears). The last lines of the file are
+            # the ones that say what actually went wrong.
+            REASON=$(tail -40 /tmp/probe.txt | grep -oE '"[^"]*(No space left|libssl|libcrypto|Connection refused|timed out|not found|Permission denied|requires)[^"]*"' | tail -3 | tr '\n' ' ')
+            if [ -z "$REASON" ]; then REASON=$(tail -6 /tmp/probe.txt | tr '\n' ' '); fi
+            echo "::error::In-memory database could not start: ${REASON}"
           fi
           exit $STATUS
 
