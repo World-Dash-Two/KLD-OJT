@@ -80,39 +80,42 @@ jobs:
           NODE_ENV: development
         run: |
           echo "NODE_ENV=$NODE_ENV"
-          echo "package.json devDependencies:"; node -p "JSON.stringify(require('./package.json').devDependencies)"
-          echo "installed dev packages:"; ls node_modules 2>/dev/null | grep -iE '^(mongodb-memory-server|supertest|mongodb-memory-server-core)$' || echo 'none found'
-          echo "resolving mongodb-memory-server:"; node -e "console.log(require.resolve('mongodb-memory-server'))" 2>&1 | tail -2
+          echo "declared devDependencies:"; node -p "JSON.stringify(require('./package.json').devDependencies)"
+          echo "present in node_modules:"
+          ls node_modules 2>/dev/null | grep -iE '^(mongodb-memory-server|mongodb-memory-server-core|supertest)$' || echo '  none of them'
+          echo "resolves:"; node -e "console.log(require.resolve('mongodb-memory-server'))" 2>&1 | tail -2
 
+      # Written inside server/ on purpose: a file in /tmp has no package.json
+      # above it, so its imports resolve against nothing and Node walks all the
+      # way up instead of finding the server's dependencies.
       - name: Check the test database can start
         working-directory: server
         env:
           NODE_ENV: development
         run: |
-          cat > /tmp/db-probe.mjs <<'EOF'
+          cat > db-probe.mjs <<'EOF'
           import { MongoMemoryServer } from 'mongodb-memory-server'
           try {
             const server = await MongoMemoryServer.create()
             console.log('in-memory database started:', server.getUri())
             await server.stop()
           } catch (error) {
-            console.log('PROBE FAILED:', String(error.message).split('\n').slice(0, 3).join(' '))
+            const lines = String(error.message).split('\n')
+            const cause = lines.find(l => /No space|libssl|ECONNREFUSED|ENOTFOUND|timed out|EACCES|not found/i.test(l))
+            console.log('PROBE FAILED:', cause ?? lines[0])
             process.exit(1)
           }
           EOF
           set +e
-          MONGOMS_DEBUG=1 node /tmp/db-probe.mjs > /tmp/probe.txt 2>&1
+          MONGOMS_DEBUG=1 node db-probe.mjs > probe.txt 2>&1
           STATUS=$?
-          tail -30 /tmp/probe.txt
+          rm -f db-probe.mjs
+          tail -15 probe.txt
           if [ $STATUS -ne 0 ]; then
-            # mongod's own output is JSON log lines where the useful text sits in
-            # attr.message.msg (the library fails to parse it, which is why the
-            # probe's own message never appears). The last lines of the file are
-            # the ones that say what actually went wrong.
-            REASON=$(tail -40 /tmp/probe.txt | grep -oE '"[^"]*(No space left|libssl|libcrypto|Connection refused|timed out|not found|Permission denied|requires)[^"]*"' | tail -3 | tr '\n' ' ')
-            if [ -z "$REASON" ]; then REASON=$(tail -6 /tmp/probe.txt | tr '\n' ' '); fi
-            echo "::error::In-memory database could not start: ${REASON}"
+            REASON=$(grep -oE 'PROBE FAILED:.*|"[^"]*(No space left|libssl|Could not connect|not found)[^"]*"' probe.txt | tail -2 | tr '\n' ' ')
+            echo "::error::In-memory database could not start: ${REASON:-see the step output}"
           fi
+          rm -f probe.txt
           exit $STATUS
 
       - name: Test
