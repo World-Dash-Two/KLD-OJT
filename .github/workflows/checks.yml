@@ -123,14 +123,16 @@ jobs:
         env:
           NODE_ENV: development
         run: |
+          # Named explicitly: `node --test tests/` discovers nothing on some Node
+          # versions and reports a single failing entry instead of the real suite.
           set +e
-          npm test > /tmp/test-output.txt 2>&1
+          node --test tests/api.test.js > /tmp/test-output.txt 2>&1
           STATUS=$?
           tail -40 /tmp/test-output.txt
           if [ $STATUS -ne 0 ]; then
             # Collapse to one annotation so the failing assertion is visible on the
             # Checks summary page without opening the job log.
-            MESSAGE=$(grep -E '^# (tests|pass|fail)|not ok|error:|AssertionError|MongoServer|ECONNREFUSED' /tmp/test-output.txt | head -12 | tr '\n' ' ')
+            MESSAGE=$(grep -E '^# (tests|pass|fail)|not ok|error:|Error|AssertionError|MongoServer|ECONNREFUSED|Cannot find' /tmp/test-output.txt | head -20 | tr '\n' ' ')
             echo "::error::API tests failed: ${MESSAGE:-see the log for details}"
           fi
           exit $STATUS
