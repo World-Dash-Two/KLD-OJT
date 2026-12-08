@@ -64,6 +64,10 @@ jobs:
       # needed here and none should be added to this repository.
       # Printed before the suite so a failure can be told apart: a broken mongod
       # download reads very differently from a broken assertion.
+      # mongodb-memory-server fetches its mongod binary on first use. That download
+      # was the actual failure on this runner, and a bare "exit code 1" said
+      # nothing about it — so the probe captures every output stream into one file
+      # and raises an annotation with the reason.
       - name: Check the test database can start
         working-directory: server
         run: |
@@ -74,11 +78,19 @@ jobs:
             console.log('in-memory database started:', server.getUri())
             await server.stop()
           } catch (error) {
-            console.log(`::error::In-memory database could not start: ${String(error.message).split('\n')[0]}`)
+            console.log('PROBE FAILED:', String(error.message).split('\n').slice(0, 3).join(' '))
             process.exit(1)
           }
           EOF
-          node /tmp/db-probe.mjs
+          set +e
+          MONGOMS_DEBUG=1 node /tmp/db-probe.mjs > /tmp/probe.txt 2>&1
+          STATUS=$?
+          tail -30 /tmp/probe.txt
+          if [ $STATUS -ne 0 ]; then
+            REASON=$(grep -iE 'PROBE FAILED|libssl|libcrypto|ENOTFOUND|ECONNREFUSED|timed out|Download|checksum|EACCES|dont-have|versions' /tmp/probe.txt | tail -4 | tr '\n' ' ')
+            echo "::error::In-memory database could not start: ${REASON:-unknown, see log}"
+          fi
+          exit $STATUS
 
       - name: Test
         working-directory: server
