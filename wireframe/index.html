@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>KLD Intern Portal — Wireframes</title>
+<style>
+  :root{
+    --paper:#F3F0E8; --card:#FBFAF6; --line:#D3D0C5; --rail:#123C2B;
+    --gold:#C79B36; --ink:#17241D; --ink2:#17372A; --muted:#55605A; --faint:#8A9089;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--paper);color:var(--ink);
+    font-family:'Manrope',ui-sans-serif,system-ui,-apple-system,'Segoe UI',sans-serif;}
+  header{padding:56px 40px 28px;border-bottom:4px solid var(--gold)}
+  .wrap{max-width:1000px;margin:0 auto}
+  .eyebrow{font-size:11px;font-weight:800;letter-spacing:.2em;color:#9B6B14;margin-bottom:12px}
+  h1{font-family:'Newsreader',Georgia,serif;font-weight:600;font-size:46px;line-height:1.02;
+    letter-spacing:-.035em;color:var(--ink2);margin:0 0 12px}
+  header p{font-size:14px;color:var(--muted);margin:0;max-width:62ch;line-height:1.6}
+  .meta{display:flex;gap:26px;flex-wrap:wrap;margin-top:22px;font-size:12px;color:var(--faint)}
+  .meta b{color:var(--ink);font-weight:700}
+  main{padding:36px 40px 80px}
+  .grid{display:grid;gap:26px;max-width:1360px;margin:0 auto}
+  figure{margin:0;background:var(--card);border:1px solid var(--line);border-radius:2px;
+    box-shadow:3px 3px 0 rgba(38,60,48,.07);overflow:hidden}
+  figure img{display:block;width:100%;height:auto}
+  figcaption{display:flex;align-items:baseline;gap:12px;padding:15px 20px;border-top:1px solid #DEDBD2}
+  .num{font-family:'Newsreader',Georgia,serif;font-size:20px;color:#9B6B14;min-width:26px}
+  .cap{font-size:13.5px;font-weight:700;color:var(--ink)}
+  .cap span{display:block;font-weight:400;font-size:12px;color:var(--muted);margin-top:4px}
+  footer{max-width:1000px;margin:0 auto;padding:0 40px 60px;font-size:12.5px;color:var(--faint);line-height:1.7}
+  footer b{color:var(--muted)}
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <div class="eyebrow">KLD INTERN PORTAL · WIREFRAMES</div>
+    <h1>Eight screens, drawn from the running app</h1>
+    <p>Layout wireframes of the Kolehiyo ng Lungsod ng Dasmariñas OJT portal at 1440&thinsp;px desktop width.
+       Every nav label, KPI figure, company name, student record and document title is read from the
+       application's own source, not invented.</p>
+    <div class="meta">
+      <div><b>8</b> screens</div>
+      <div><b>1440 × 900</b> per frame</div>
+      <div><b>1,200+</b> named layers</div>
+      <div>Green <b>#123C2B</b> · Gold <b>#C79B36</b></div>
+    </div>
+  </div>
+</header>
+
+<main>
+  <div class="grid">
+    <figure>
+      <img src="preview/01-login.png" alt="Login screen">
+      <figcaption><div class="num">01</div><div class="cap">Login
+        <span>Centred access card over the campus photograph — institutional email, password, demo Student / Coordinator buttons.</span></div></figcaption>
+    </figure>
+    <figure>
+      <img src="preview/02-coordinator-overview.png" alt="Coordinator overview">
+      <figcaption><div class="num">02</div><div class="cap">Coordinator overview
+        <span>Four live KPI cards, action centre, placement by field, recent department activity.</span></div></figcaption>
+    </figure>
+    <figure>
+      <img src="preview/03-institutional-documents.png" alt="Institutional documents">
+      <figcaption><div class="num">03</div><div class="cap">Institutional documents
+        <span>The four KLD templates; the Memorandum of Agreement open in preview with draft and issue actions.</span></div></figcaption>
+    </figure>
+    <figure>
+      <img src="preview/04-student-requirements.png" alt="Student requirements">
+      <figcaption><div class="num">04</div><div class="cap">Student requirements
+        <span>Seven pre-deployment deliverables as record cards — verified, rejected with remarks, and still to submit.</span></div></figcaption>
+    </figure>
+    <figure>
+      <img src="preview/05-verification-queue.png" alt="Verification queue">
+      <figcaption><div class="num">05</div><div class="cap">Verification queue
+        <span>Submitted scans waiting on a coordinator decision, searchable and filterable by status.</span></div></figcaption>
+    </figure>
+    <figure>
+      <img src="preview/06-review-drawer.png" alt="Review drawer">
+      <figcaption><div class="num">06</div><div class="cap">Review drawer
+        <span>The scan, student details, approve-and-verify, and rejection remarks with common-issue chips.</span></div></figcaption>
+    </figure>
+    <figure>
+      <img src="preview/07-company-selection.png" alt="Company selection">
+      <figcaption><div class="num">07</div><div class="cap">Company &amp; slot selection
+        <span>Five accredited host training establishments with slot meters; Unilever is full and cannot be reserved.</span></div></figcaption>
+    </figure>
+    <figure>
+      <img src="preview/08-deployment-tracker.png" alt="Deployment tracker">
+      <figcaption><div class="num">08</div><div class="cap">Intern deployment tracker
+        <span>Placement, pre-deployment compliance, practicum hours and deployment status for all five interns.</span></div></figcaption>
+    </figure>
+  </div>
+</main>
+
+<footer>
+  <p><b>Built from:</b> <code>wireframe/build-wireframe.mjs</code> → <code>kld-wireframe.fig.json</code> →
+     <code>build-svg.mjs</code> → <code>svg/*.svg</code>. Rebuild with
+     <code>node wireframe/build-wireframe.mjs &amp;&amp; node wireframe/build-svg.mjs</code>.</p>
+  <p><b>For Figma:</b> import the per-screen SVGs in <code>svg/</code> — each arrives as one frame with
+     named, editable layers. Figma's <i>Import file</i> only accepts real <code>.fig</code> binaries, so the
+     JSON is provided for the plugin API route instead.</p>
+  <p><b>Not covered:</b> mobile layout below 800&thinsp;px, hover and loading states, error banners, and the
+     modal dialogs for reserve / upload / add-company.</p>
+</footer>
+</body>
+</html>
