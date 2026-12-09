@@ -56,17 +56,16 @@ Figma's **File → Import** only opens a real `.fig` file, and `.fig` is an
 undocumented binary that only Figma's own servers produce — so the JSON cannot
 be dragged in directly. Two supported routes:
 
-**A. The plugin in `figma-plugin/` (best result).** Import it once from
-*Plugins → Development → Import plugin from manifest*, then run it. It builds a
-new **Wireframes** page with all eight frames as named, editable layers — no
-manual placing. See `figma-plugin/README.md`.
+**Browser users: use SVG. See [FIGMA-WEB.md](FIGMA-WEB.md).** Figma's
+*Import plugin from manifest* is desktop-only, so the plugin route does not exist
+in the web app.
 
-**B. SVG.** In the Figma file, *File → Place image* (or copy the
+**A. SVG.** In the Figma file, *File → Place image* (or copy the
 SVG and paste). Each screen arrives as one frame whose layer names match the
 JSON: `Navigation rail`, `KPI card 1`, `req card 4`, and so on. Text becomes
 editable text layers, shapes become editable rectangles.
 
-**C. JSON via a hand-written plugin.** With a development plugin,
+**B. JSON via a hand-written plugin** (desktop app only). With a development plugin,
 `figma.createNodeFromSvg` or a short script that maps the JSON node types
 (`FRAME`, `RECTANGLE`, `TEXT`) onto the corresponding Figma nodes reproduces the
 file exactly, including the page structure. `kld-wireframe.fig.json` is plain,

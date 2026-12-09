@@ -1,5 +1,9 @@
 # Figma plugin — KLD Intern Portal Wireframes
 
+> **Desktop app only.** Figma's *Plugins → Development* menu does not exist in the
+> browser. If you use Figma in a browser, use `../FIGMA-WEB.md` instead — the SVGs
+> in `../svg/` import in one click and need no plugin.
+
 Figma's REST API is read-only, so nothing outside Figma can write layers into
 your file. A plugin runs **inside** Figma, so this is the one route that puts the
 wireframes in directly, as real editable layers.

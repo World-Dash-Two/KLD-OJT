@@ -51,7 +51,7 @@ function node(n) {
     const x = t.align === 'CENTER' ? n.x + (n.width ?? 0) / 2 : n.x
     const spans = lines.map((line, i) =>
       `<tspan x="${x.toFixed(2)}" y="${(n.y + size * 0.95 + i * lh).toFixed(2)}">${esc(line)}</tspan>`).join('')
-    return `<g id="${esc(n.name)}"><text font-family="Manrope, Helvetica, Arial, sans-serif" font-size="${size}" font-weight="${t.fontWeight}" fill="${rgb(t.fill)}" text-anchor="${anchor}" xml:space="preserve">${spans}</text></g>`
+    return `<g id="${esc(n.name)}" data-name="${esc(n.name)}"><title>${esc(n.name)}</title><text font-family="Manrope, Helvetica, Arial, sans-serif" font-size="${size}" font-weight="${t.fontWeight}" fill="${rgb(t.fill)}" text-anchor="${anchor}" xml:space="preserve">${spans}</text></g>`
   }
 
   const f = n.fills?.[0]
@@ -64,14 +64,14 @@ function node(n) {
   // absolute and are emitted in place.
   const kids = (n.children ?? []).map(node).join('')
   if (kids) {
-    return `<g id="${esc(n.name)}" transform="translate(${n.x},${n.y})"${op}>` +
+    return `<g id="${esc(n.name)}" data-name="${esc(n.name)}" transform="translate(${n.x},${n.y})"${op}><title>${esc(n.name)}</title>` +
       (n.width && n.height ? `<rect x="0" y="0" width="${n.width}" height="${n.height}"${radius} fill="${fill}"${strokeAttrs}/>` : '') +
       `${kids}</g>`
   }
   const self = n.width && n.height
     ? `<rect x="${n.x}" y="${n.y}" width="${n.width}" height="${n.height}"${radius} fill="${fill}"${strokeAttrs}/>`
     : ''
-  return `<g id="${esc(n.name)}"${op}>${self}</g>`
+  return `<g id="${esc(n.name)}" data-name="${esc(n.name)}"${op}><title>${esc(n.name)}</title>${self}</g>`
 }
 
 const wrapSvg = (w, h, body) =>
@@ -93,7 +93,7 @@ const GAP = 80
 const all = screens.map(s => {
   const body = `<rect x="0" y="0" width="${s.width}" height="${s.height}" fill="#F3F0E8"/>` +
     s.children.map(node).join('')
-  return `<g id="${esc(s.name)}" transform="translate(${s.x},${s.y})">${body}</g>`
+  return `<g id="${esc(s.name)}" data-name="${esc(s.name)}" transform="translate(${s.x},${s.y})"><title>${esc(s.name)}</title>${body}</g>`
 })
 const maxX = Math.max(...screens.map(s => s.x + s.width))
 const maxY = Math.max(...screens.map(s => s.y + s.height)) - GAP + 40

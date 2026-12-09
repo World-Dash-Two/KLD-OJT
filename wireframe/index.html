@@ -98,11 +98,11 @@
   <p><b>Built from:</b> <code>wireframe/build-wireframe.mjs</code> → <code>kld-wireframe.fig.json</code> →
      <code>build-svg.mjs</code> → <code>svg/*.svg</code>. Rebuild with
      <code>node wireframe/build-wireframe.mjs &amp;&amp; node wireframe/build-svg.mjs</code>.</p>
-  <p><b>For Figma:</b> use the plugin in <code>figma-plugin/</code> — import it once from
-     <i>Plugins → Development → Import plugin from manifest</i>, run it, and it builds a new
-     <i>Wireframes</i> page with all eight frames as named, editable layers. Figma's API is
-     read-only, so a plugin running inside Figma is the only way to write layers in.
-     The per-screen SVGs in <code>svg/</code> are the manual fallback.</p>
+  <p><b>For Figma (browser):</b> press <b>Shift + Ctrl + K</b> in your file and place
+     <code>svg/01-login.svg</code> through <code>svg/08-deployment-tracker.svg</code>, one at a time.
+     Each arrives as a 1440×900 frame with named, editable layers and live text.
+     Full walkthrough in <code>FIGMA-WEB.md</code>. The <code>figma-plugin/</code> folder is for the
+     desktop app only — the browser has no <i>Plugins → Development</i> menu.</p>
   <p><b>Not covered:</b> mobile layout below 800&thinsp;px, hover and loading states, error banners, and the
      modal dialogs for reserve / upload / add-company.</p>
 </footer>
